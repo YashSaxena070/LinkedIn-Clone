@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 36 16% 95%;
+    --foreground: 0 0% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
+    --primary: 210 90% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 25% 96%;
+    --secondary-foreground: 0 0% 15%;
+    --muted: 210 18% 95%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 211 100% 96%;
+    --accent-foreground: 210 90% 35%;
+    --destructive: 358 85% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 36 8% 88%;
+    --input: 214 18% 85%;
+    --ring: 210 90% 40%;
+    --radius: 0.625rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-[#F4F2EE] text-[#191919] font-sans;
+  }
+}
+
+@layer utilities {
+  .linkedin-card {
+    @apply bg-white rounded-xl border border-black/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.04)];
+  }
+}
+

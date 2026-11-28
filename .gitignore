@@ -1,0 +1,31 @@
+# Maven / Java build artifacts & Jib tarballs
+**/target/
+*.jar
+*.war
+*.ear
+
+# Local secret files (keep frontend/.env & .env.example templates)
+**/application-secrets.yml
+**/.env
+!frontend/.env
+deploy/k8s-local/*secret*.yaml
+
+# Node / Vite frontend artifacts
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/*.tsbuildinfo
+*.local
+
+# IDE & OS metadata
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+**/.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
