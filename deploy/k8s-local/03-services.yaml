@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
         - name: user-service
-          image: docker.io/anuj55149/linkedin-app-user-service:latest
+          image: docker.io/sparshsaxena010/linkedin-app-user-service:latest
           imagePullPolicy: IfNotPresent
           resources:
             limits:
@@ -254,6 +254,9 @@ spec:
               value: k8s
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:MaxRAMPercentage=75.0"
+          envFrom:
+            - secretRef:
+                name: uploader-secrets
           ports:
             - containerPort: 9050
           readinessProbe:

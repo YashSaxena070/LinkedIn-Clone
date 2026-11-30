@@ -1,13 +1,23 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { Network, Search, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowRight,
+  Compass,
+  LayoutGrid,
+  Network,
+  RefreshCw,
+  Search,
+  Sparkles,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { PersonCardSkeleton } from '@/components/common/LoadingSkeletons';
 import { ConnectionActionsCard } from '@/components/network/ConnectionActionsCard';
 import { PersonCard } from '@/components/network/PersonCard';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -15,266 +25,514 @@ import {
   useSecondDegreeSuggestions,
 } from '@/hooks/useConnections';
 import { parseApiError } from '@/lib/error';
-import type { Person } from '@/types/connection.types';
+import { cn } from '@/lib/utils';
+import { useAppSelector } from '@/store/hooks';
+
+type NetworkSection = 'all' | 'connections' | 'suggestions' | 'invitations' | 'inspector';
 
 export function NetworkPage() {
   const { user } = useAuth();
-  const [filterText, setFilterText] = useState('');
-  const [inspectUserIdInput, setInspectUserIdInput] = useState('');
-  const [inspectedUser, setInspectedUser] = useState<{ userId: number; label: string } | null>(
-    null
-  );
+  const actionHistory = useAppSelector((state) => state.networkCache.actionHistory);
+  const peopleByUserId = useAppSelector((state) => state.networkCache.peopleByUserId);
+
+  const [activeSection, setActiveSection] = useState<NetworkSection>('all');
+  const [connectionFilter, setConnectionFilter] = useState('');
+  const [dismissedIds, setDismissedIds] = useState<number[]>([]);
+  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
+  const [inspectorInput, setInspectorInput] = useState('');
+  const [inspectedUserId, setInspectedUserId] = useState<number | undefined>(undefined);
 
   const myConnectionsQuery = useFirstDegreeConnections(user?.id);
-  const connections = myConnectionsQuery.data ?? [];
-  const connectedUserIds = useMemo(
-    () => new Set(connections.map((p) => p.userId)),
+  const connections = useMemo(
+    () => myConnectionsQuery.data ?? [],
+    [myConnectionsQuery.data]
+  );
+
+  const suggestionsQuery = useSecondDegreeSuggestions(user?.id, connections);
+  const inspectedConnectionsQuery = useFirstDegreeConnections(inspectedUserId);
+
+  const connectedIdSet = useMemo(
+    () => new Set(connections.map((person) => person.userId)),
     [connections]
   );
 
-  const { suggestions, isLoading: suggestionsLoading } = useSecondDegreeSuggestions(
-    user?.id,
-    connections
-  );
+  const visibleSuggestions = useMemo(() => {
+    const dismissedSet = new Set(dismissedIds);
+    return suggestionsQuery.suggestions.filter(
+      (item) => !dismissedSet.has(item.person.userId)
+    );
+  }, [suggestionsQuery.suggestions, dismissedIds]);
 
-  const inspectedNetworkQuery = useFirstDegreeConnections(inspectedUser?.userId);
+  const displayedSuggestions = showAllSuggestions
+    ? visibleSuggestions
+    : visibleSuggestions.slice(0, 6);
 
   const filteredConnections = useMemo(() => {
-    const q = filterText.trim().toLowerCase();
+    const q = connectionFilter.trim().toLowerCase();
     if (!q) return connections;
     return connections.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) || String(p.userId).includes(q)
+      (person) =>
+        person.name.toLowerCase().includes(q) || String(person.userId).includes(q)
     );
-  }, [connections, filterText]);
+  }, [connections, connectionFilter]);
 
-  const handleInspectSubmit = (e: FormEvent) => {
+  const inspectedLabel = inspectedUserId
+    ? peopleByUserId[inspectedUserId]?.name ||
+    connections.find((c) => c.userId === inspectedUserId)?.name ||
+    `Member #${inspectedUserId}`
+    : undefined;
+
+  const handleInspectSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const id = Number(inspectUserIdInput);
-    if (!Number.isInteger(id) || id <= 0) return;
-    setInspectedUser({ userId: id, label: `User #${id}` });
+    const id = Number(inspectorInput.trim());
+    if (!Number.isInteger(id) || id <= 0) {
+      toast.error('Please enter a valid positive member ID.');
+      return;
+    }
+    setInspectedUserId(id);
+    setActiveSection((prev) => (prev === 'all' ? 'all' : 'inspector'));
   };
 
-  const handleExplorePerson = (person: Person) => {
-    setInspectedUser({ userId: person.userId, label: person.name });
-    setInspectUserIdInput(String(person.userId));
+  const handleInspectMember = (targetId: number) => {
+    setInspectorInput(String(targetId));
+    setInspectedUserId(targetId);
+    setActiveSection('inspector');
   };
+
+  const sidebarItems: {
+    id: NetworkSection;
+    label: string;
+    icon: typeof Users;
+    count?: number;
+  }[] = [
+      { id: 'all', label: 'Overview', icon: LayoutGrid },
+      { id: 'connections', label: 'Connections', icon: Users, count: connections.length },
+      {
+        id: 'suggestions',
+        label: 'People you may know',
+        icon: Sparkles,
+        count: visibleSuggestions.length,
+      },
+      {
+        id: 'invitations',
+        label: 'Invitations & requests',
+        icon: UserPlus,
+        count: actionHistory.length,
+      },
+      {
+        id: 'inspector',
+        label: 'Explore a circle',
+        icon: Network,
+        count: inspectedUserId ? inspectedConnectionsQuery.data?.length ?? 0 : undefined,
+      },
+    ];
 
   return (
-    <div className="space-y-5">
-      {/* Page Header */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-[#191919]">My Network</h1>
-            <p className="mt-1 text-sm text-[#5E5E5E]">
-              Manage your Neo4j connection graph, respond to requests by User ID, and discover 2nd-degree connections.
-            </p>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="rounded-xl bg-[#EEF3F8] px-4 py-2 text-center">
-              <p className="text-lg font-bold text-[#0A66C2] tabular-nums">
-                {connections.length}
-              </p>
-              <p className="text-[11px] font-medium text-[#5E5E5E]">1st-Degree</p>
-            </div>
-            <div className="rounded-xl bg-[#EEF3F8] px-4 py-2 text-center">
-              <p className="text-lg font-bold text-[#191919] tabular-nums">
-                {suggestions.length}
-              </p>
-              <p className="text-[11px] font-medium text-[#5E5E5E]">2nd-Degree</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="space-y-6">
+      {/* Page Header Row */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#17283F] sm:text-[32px]">
+            My network
+          </h1>
+          <p className="mt-1 text-[14px] text-[#6B788B]">
+            Great things happen when the right people connect.
+          </p>
+        </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-        {/* Left: Request/Accept/Reject Manager */}
-        <div className="lg:col-span-5 space-y-4">
-          <ConnectionActionsCard />
+        <div className="inline-flex items-baseline gap-2.5 self-start rounded-2xl border border-[#E5EAF1] bg-white px-5 py-3 shadow-xs sm:self-auto">
+          <span className="text-[26px] font-bold leading-none tracking-[-0.02em] text-[#1766DF]">
+            {connections.length}
+          </span>
+          <span className="text-[13px] font-medium text-[#6B788B]">
+            {connections.length === 1 ? 'connection' : 'connections'}
+          </span>
+        </div>
+      </div>
 
-          {/* Graph Inspector Card */}
+      {/* Main 2-Column Workspace */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[268px_minmax(0,1fr)] lg:items-start">
+        {/* Left Sidebar */}
+        <aside className="space-y-4">
           <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <Network className="h-4 w-4 text-[#0A66C2]" />
-                Inspect User&apos;s Network Graph
-              </CardTitle>
-              <CardDescription>
-                Query <code className="rounded bg-[#EEF3F8] px-1 py-0.5">GET /connections/core/{'{userId}'}/first-degree</code> for any User ID.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <form onSubmit={handleInspectSubmit} className="flex gap-2">
-                <Input
-                  type="number"
-                  min={1}
-                  value={inspectUserIdInput}
-                  onChange={(e) => setInspectUserIdInput(e.target.value)}
-                  placeholder="Enter User ID..."
-                />
-                <Button type="submit" disabled={!inspectUserIdInput} className="shrink-0">
-                  Inspect
-                </Button>
-              </form>
+            <CardContent className="p-4">
+              <h2 className="px-2 pb-2.5 pt-1 text-[15px] font-bold text-[#17283F]">
+                Manage my network
+              </h2>
 
-              {inspectedUser && (
-                <div className="space-y-2.5 pt-2 border-t border-black/[0.06]">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-[#191919]">
-                      Connections of {inspectedUser.label} (#{inspectedUser.userId})
-                    </p>
+              <nav className="space-y-1">
+                {sidebarItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveSection(item.id)}
+                      className={cn(
+                        'flex w-full items-center justify-between rounded-[10px] px-3 py-2.5 text-left text-[13px] transition-colors',
+                        active
+                          ? 'bg-[#EBF2FF] font-semibold text-[#1766DF]'
+                          : 'font-medium text-[#6B788B] hover:bg-[#F4F7FB] hover:text-[#17283F]'
+                      )}
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        <Icon
+                          className={cn(
+                            'h-4 w-4 shrink-0',
+                            active ? 'text-[#1766DF]' : 'text-[#6B788B]'
+                          )}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.count !== undefined && (
+                        <span
+                          className={cn(
+                            'ml-2 text-[12px] font-semibold',
+                            active ? 'text-[#1766DF]' : 'text-[#6B788B]'
+                          )}
+                        >
+                          {item.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </CardContent>
+          </Card>
+
+          {/* Navy Promo Card */}
+          <div className="rounded-2xl bg-[#102B50] p-6 text-white">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B7D2FF]">
+              Grow with intention
+            </p>
+            <h3 className="mt-2 text-[20px] font-bold leading-snug text-white">
+              One connection.
+              <br />
+              Endless possibilities.
+            </h3>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-[#CDDCF0]">
+              People who share your interests can open doors you never expected.
+            </p>
+            <Button
+              asChild
+              variant="outline-neutral"
+              size="sm"
+              className="mt-4 w-full border-transparent bg-white text-[#17283F] hover:bg-[#EBF2FF] hover:text-[#1766DF]"
+            >
+              <Link to="/explore">
+                Explore members
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
+
+          <footer className="px-2 pt-1 text-[11.5px] text-[#6B788B]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Link to="/home" className="hover:text-[#17283F]">
+                Home
+              </Link>
+              <Link to="/explore" className="hover:text-[#17283F]">
+                Explore
+              </Link>
+              <Link to="/settings" className="hover:text-[#17283F]">
+                Privacy &amp; settings
+              </Link>
+            </div>
+            <p className="mt-1.5">LinkSphere &copy; {new Date().getFullYear()}</p>
+          </footer>
+        </aside>
+
+        {/* Right Main Content */}
+        <div className="space-y-6">
+          {/* Invitations & Requests */}
+          {(activeSection === 'all' || activeSection === 'invitations') && (
+            <ConnectionActionsCard />
+          )}
+
+          {/* People You May Know (Pastel Tile Grid) */}
+          {(activeSection === 'all' || activeSection === 'suggestions') && (
+            <section className="space-y-3.5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-[19px] font-bold tracking-[-0.01em] text-[#17283F]">
+                    People you may know
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-[#6B788B]">
+                    Curated from connections in your circle
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {dismissedIds.length > 0 && (
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-6 px-2 text-xs"
-                      onClick={() => setInspectedUser(null)}
+                      onClick={() => setDismissedIds([])}
+                      className="text-[12px] text-[#6B788B] hover:text-[#17283F]"
                     >
-                      Clear
+                      Show hidden ({dismissedIds.length})
                     </Button>
+                  )}
+                  {visibleSuggestions.length > 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllSuggestions((prev) => !prev)}
+                      className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1766DF] transition-colors hover:text-[#1254B8]"
+                    >
+                      {showAllSuggestions ? 'Show fewer' : 'See all'}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {suggestionsQuery.isLoading ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {[1, 2, 3].map((idx) => (
+                    <div
+                      key={idx}
+                      className="h-[224px] animate-pulse rounded-2xl border border-[#E5EAF1] bg-white"
+                    />
+                  ))}
+                </div>
+              ) : displayedSuggestions.length === 0 ? (
+                <EmptyState
+                  icon={Sparkles}
+                  title="No recommendations right now"
+                  description="As you connect with peers, LinkSphere surfaces mutual connections from your extended circle here."
+                  action={
+                    <Button asChild variant="soft" size="sm">
+                      <Link to="/explore">
+                        <Compass className="h-4 w-4" />
+                        Search community
+                      </Link>
+                    </Button>
+                  }
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {displayedSuggestions.map((item) => (
+                    <PersonCard
+                      key={item.person.userId}
+                      person={item.person}
+                      variant="tile"
+                      mutualLabels={item.mutualConnections.map((m) => m.name)}
+                      onDismiss={(id) => setDismissedIds((prev) => [...prev, id])}
+                      onExploreNetwork={(p) => handleInspectMember(p.userId)}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Your 1st-Degree Connections */}
+          {(activeSection === 'all' || activeSection === 'connections') && (
+            <Card>
+              <CardContent className="p-5 sm:p-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-[18px] font-bold text-[#17283F]">
+                      Your connections ({connections.length})
+                    </h2>
+                    <p className="mt-0.5 text-[13px] text-[#6B788B]">
+                      People directly connected with you on LinkSphere
+                    </p>
                   </div>
 
-                  {inspectedNetworkQuery.isLoading ? (
-                    <PersonCardSkeleton />
-                  ) : inspectedNetworkQuery.isError ? (
-                    <ErrorBanner
-                      message={parseApiError(inspectedNetworkQuery.error).message}
-                      onRetry={() => void inspectedNetworkQuery.refetch()}
+                  <div className="flex items-center gap-2">
+                    <div className="relative w-full sm:w-56">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B788B]" />
+                      <Input
+                        value={connectionFilter}
+                        onChange={(e) => setConnectionFilter(e.target.value)}
+                        placeholder="Filter by name or ID..."
+                        className="h-9 bg-[#F4F7FB] pl-9 text-[13px]"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => myConnectionsQuery.refetch()}
+                      disabled={myConnectionsQuery.isFetching}
+                      aria-label="Refresh connections"
+                      className="h-9 w-9 shrink-0 rounded-lg text-[#6B788B] hover:text-[#17283F]"
+                    >
+                      <RefreshCw
+                        className={cn('h-4 w-4', myConnectionsQuery.isFetching && 'animate-spin')}
+                      />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="mt-5">
+                  {myConnectionsQuery.isLoading ? (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {[1, 2, 3].map((idx) => (
+                        <div
+                          key={idx}
+                          className="h-[96px] animate-pulse rounded-2xl border border-[#E5EAF1] bg-[#F4F7FB]"
+                        />
+                      ))}
+                    </div>
+                  ) : myConnectionsQuery.error ? (
+                    <EmptyState
+                      icon={AlertCircle}
+                      title="Could not load your connections"
+                      description={parseApiError(myConnectionsQuery.error).message}
+                      action={
+                        <Button
+                          type="button"
+                          variant="soft"
+                          size="sm"
+                          onClick={() => myConnectionsQuery.refetch()}
+                        >
+                          Retry
+                        </Button>
+                      }
                     />
-                  ) : (inspectedNetworkQuery.data?.length ?? 0) === 0 ? (
-                    <p className="rounded-lg bg-[#F8FAFC] p-3 text-xs text-[#5E5E5E]">
-                      This user has no 1st-degree connections in Neo4j yet.
-                    </p>
+                  ) : filteredConnections.length === 0 ? (
+                    <EmptyState
+                      icon={Users}
+                      title={
+                        connectionFilter
+                          ? 'No matching connections'
+                          : 'Your network starts with one hello'
+                      }
+                      description={
+                        connectionFilter
+                          ? `No connections matched "${connectionFilter}".`
+                          : 'Send your first connection request above using a Member ID to build your circle.'
+                      }
+                      action={
+                        connectionFilter ? (
+                          <Button
+                            type="button"
+                            variant="soft"
+                            size="sm"
+                            onClick={() => setConnectionFilter('')}
+                          >
+                            Clear filter
+                          </Button>
+                        ) : undefined
+                      }
+                    />
                   ) : (
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {inspectedNetworkQuery.data?.map((person) => (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {filteredConnections.map((person) => (
                         <PersonCard
                           key={person.userId}
                           person={person}
+                          variant="compact"
+                          isConnected={true}
                           isSelf={person.userId === user?.id}
-                          isConnected={connectedUserIds.has(person.userId)}
+                          onExploreNetwork={(p) => handleInspectMember(p.userId)}
                         />
                       ))}
                     </div>
                   )}
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+              </CardContent>
+            </Card>
+          )}
 
-        {/* Right: 1st-Degree List + 2nd-Degree Suggestions */}
-        <div className="lg:col-span-7 space-y-5">
-          {/* 1st-Degree Connections */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    Your 1st-Degree Connections
-                    <Badge variant="default">{connections.length}</Badge>
-                  </CardTitle>
-                  <CardDescription className="mt-0.5">
-                    Users directly connected to you in Neo4j.
-                  </CardDescription>
-                </div>
-
-                {connections.length > 0 && (
-                  <div className="relative w-full sm:w-56">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5E5E5E]" />
-                    <Input
-                      type="search"
-                      value={filterText}
-                      onChange={(e) => setFilterText(e.target.value)}
-                      placeholder="Filter connections..."
-                      className="h-8 pl-8 text-xs"
-                    />
+          {/* Explore a Member's Circle */}
+          {(activeSection === 'all' || activeSection === 'inspector') && (
+            <Card>
+              <CardContent className="p-5 sm:p-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <h2 className="text-[18px] font-bold text-[#17283F]">
+                      Explore a member&apos;s connections
+                    </h2>
+                    <p className="mt-0.5 text-[13px] text-[#6B788B]">
+                      View who a peer is connected with to discover new collaborators.
+                    </p>
                   </div>
+
+                  <form onSubmit={handleInspectSubmit} className="flex gap-2">
+                    <Input
+                      type="number"
+                      min={1}
+                      placeholder="Member ID (e.g. 2)"
+                      value={inspectorInput}
+                      onChange={(e) => setInspectorInput(e.target.value)}
+                      className="h-9 w-44 bg-[#F4F7FB] text-[13px]"
+                    />
+                    <Button type="submit" variant="soft" size="sm" className="h-9 px-4">
+                      Inspect
+                    </Button>
+                  </form>
+                </div>
+
+                {inspectedUserId ? (
+                  <div className="mt-5 border-t border-[#E5EAF1] pt-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <p className="text-[13.5px] font-semibold text-[#17283F]">
+                        Connections of{' '}
+                        <Link
+                          to={`/profile/${inspectedUserId}`}
+                          className="text-[#1766DF] hover:underline"
+                        >
+                          {inspectedLabel}
+                        </Link>
+                      </p>
+                      <span className="text-[12px] text-[#6B788B]">
+                        {inspectedConnectionsQuery.data?.length ?? 0} found
+                      </span>
+                    </div>
+
+                    {inspectedConnectionsQuery.isLoading ? (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {[1, 2].map((idx) => (
+                          <div
+                            key={idx}
+                            className="h-[92px] animate-pulse rounded-2xl border border-[#E5EAF1] bg-[#F4F7FB]"
+                          />
+                        ))}
+                      </div>
+                    ) : inspectedConnectionsQuery.error ? (
+                      <EmptyState
+                        icon={AlertCircle}
+                        title="Could not inspect connections"
+                        description={parseApiError(inspectedConnectionsQuery.error).message}
+                      />
+                    ) : (inspectedConnectionsQuery.data ?? []).length === 0 ? (
+                      <EmptyState
+                        icon={Network}
+                        title="No connections found"
+                        description={`${inspectedLabel} has no listed connections yet.`}
+                      />
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {(inspectedConnectionsQuery.data ?? []).map((person) => (
+                          <PersonCard
+                            key={person.userId}
+                            person={person}
+                            variant="compact"
+                            isSelf={person.userId === user?.id}
+                            isConnected={connectedIdSet.has(person.userId)}
+                            onExploreNetwork={(p) => handleInspectMember(p.userId)}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-4 text-[12.5px] text-[#6B788B]">
+                    Enter a Member ID above or click the network icon on any connection card to
+                    explore their circle.
+                  </p>
                 )}
-              </div>
-            </CardHeader>
-
-            <CardContent>
-              {myConnectionsQuery.isLoading ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <PersonCardSkeleton />
-                  <PersonCardSkeleton />
-                </div>
-              ) : myConnectionsQuery.isError ? (
-                <ErrorBanner
-                  message={parseApiError(myConnectionsQuery.error).message}
-                  onRetry={() => void myConnectionsQuery.refetch()}
-                />
-              ) : filteredConnections.length === 0 ? (
-                <EmptyState
-                  icon={Users}
-                  title={
-                    connections.length === 0
-                      ? 'No connections yet'
-                      : 'No matching connections'
-                  }
-                  description={
-                    connections.length === 0
-                      ? 'Send a connection request using a User ID on the left, or accept an incoming request.'
-                      : `No connection matched "${filterText}".`
-                  }
-                />
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {filteredConnections.map((person) => (
-                    <PersonCard
-                      key={person.userId}
-                      person={person}
-                      isConnected
-                      onExploreNetwork={handleExplorePerson}
-                    />
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* 2nd-Degree Discovery */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                People You May Know (2nd-Degree)
-                <Badge variant="secondary">{suggestions.length}</Badge>
-              </CardTitle>
-              <CardDescription>
-                Discovered automatically from your 1st-degree connections&apos; networks.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {suggestionsLoading ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <PersonCardSkeleton />
-                  <PersonCardSkeleton />
-                </div>
-              ) : suggestions.length === 0 ? (
-                <EmptyState
-                  icon={Network}
-                  title="No 2nd-degree suggestions yet"
-                  description="Once your connections connect with other members, they will automatically appear here for you to connect."
-                />
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {suggestions.map(({ person, mutualConnections }) => (
-                    <PersonCard
-                      key={person.userId}
-                      person={person}
-                      mutualLabels={mutualConnections.map((m) => m.name)}
-                      onExploreNetwork={handleExplorePerson}
-                    />
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>
   );
 }
-

@@ -4,26 +4,26 @@
 
 @layer base {
   :root {
-    --background: 36 16% 95%;
-    --foreground: 0 0% 10%;
+    --background: 220 33% 97%;
+    --foreground: 215 47% 17%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
+    --card-foreground: 215 47% 17%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
-    --primary: 210 90% 40%;
+    --popover-foreground: 215 47% 17%;
+    --primary: 216 81% 48%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 25% 96%;
-    --secondary-foreground: 0 0% 15%;
-    --muted: 210 18% 95%;
-    --muted-foreground: 0 0% 40%;
-    --accent: 211 100% 96%;
-    --accent-foreground: 210 90% 35%;
-    --destructive: 358 85% 43%;
+    --secondary: 219 100% 96%;
+    --secondary-foreground: 216 81% 48%;
+    --muted: 216 38% 97%;
+    --muted-foreground: 215 13% 48%;
+    --accent: 219 100% 96%;
+    --accent-foreground: 216 81% 48%;
+    --destructive: 3 50% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 36 8% 88%;
-    --input: 214 18% 85%;
-    --ring: 210 90% 40%;
-    --radius: 0.625rem;
+    --border: 214 32% 92%;
+    --input: 214 32% 92%;
+    --ring: 216 81% 48%;
+    --radius: 1rem;
   }
 
   * {
@@ -31,13 +31,12 @@
   }
 
   body {
-    @apply bg-[#F4F2EE] text-[#191919] font-sans;
+    @apply bg-[#F4F6FA] text-[#17283F] font-sans antialiased;
   }
 }
 
 @layer utilities {
-  .linkedin-card {
-    @apply bg-white rounded-xl border border-black/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.04)];
+  .linksphere-card {
+    @apply bg-white rounded-2xl border border-[#E5EAF1]/80 shadow-[0_1px_3px_rgba(23,40,63,0.04)];
   }
 }
-

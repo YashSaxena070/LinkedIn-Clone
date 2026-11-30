@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ImagePlus, Loader2, Send, X } from 'lucide-react';
+import { Image as ImageIcon, Loader2, Send, X } from 'lucide-react';
 import { z } from 'zod';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -22,7 +21,7 @@ const createPostSchema = z.object({
     .max(3000, 'Post content cannot exceed 3,000 characters.'),
   file: z
     .instanceof(File, {
-      message: 'Please attach an image (required by backend Posts Service).',
+      message: 'Please attach a photo to publish your post.',
     })
     .refine((file) => file.size > 0, 'Attached file cannot be empty.')
     .refine((file) => file.size <= MAX_FILE_SIZE_BYTES, 'Image size must be 10 MB or less.')
@@ -94,23 +93,38 @@ export function CreatePostCard() {
 
   return (
     <Card className="overflow-hidden">
-      <CardContent className="p-4 sm:p-5">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-          <div className="flex items-start gap-3">
-            <UserAvatar name={user?.name} userId={user?.id} size="md" className="mt-0.5" />
+      <CardContent className="p-5">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
+          <div className="flex items-start gap-3.5">
+            <UserAvatar
+              name={user?.name}
+              userId={user?.id}
+              size="md"
+              className="h-11 w-11 shrink-0"
+            />
             <div className="flex-1 min-w-0">
-              <Textarea
-                {...register('content')}
-                onFocus={() => setIsExpanded(true)}
-                placeholder="Share an update, engineering insight, or milestone with your connections..."
-                rows={isExpanded ? 3 : 2}
-                className={cn(
-                  'resize-none rounded-xl border-black/15 bg-[#F8FAFC] focus:bg-white transition-all',
-                  errors.content && 'border-red-400 focus-visible:ring-red-400'
-                )}
-              />
+              {!isExpanded && !contentValue && !selectedFile ? (
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded(true)}
+                  className="flex h-11 w-full items-center rounded-[22px] bg-[#F4F7FB] px-4 text-left text-[13px] text-[#6B788B] transition-colors hover:bg-[#EBF2FF]/70"
+                >
+                  Share an idea. Start a conversation.
+                </button>
+              ) : (
+                <Textarea
+                  {...register('content')}
+                  autoFocus
+                  placeholder="Share an idea. Start a conversation."
+                  rows={3}
+                  className={cn(
+                    'resize-none rounded-xl border-[#E5EAF1] bg-[#F4F7FB] focus:bg-white',
+                    errors.content && 'border-[#B8443D] focus-visible:ring-[#B8443D]'
+                  )}
+                />
+              )}
               {errors.content && (
-                <p className="mt-1 text-xs font-medium text-[#CC1016]">
+                <p className="mt-1.5 text-xs font-medium text-[#B8443D]">
                   {errors.content.message}
                 </p>
               )}
@@ -126,7 +140,7 @@ export function CreatePostCard() {
           />
 
           {previewUrl && selectedFile && (
-            <div className="relative overflow-hidden rounded-xl border border-black/10 bg-slate-50">
+            <div className="relative overflow-hidden rounded-xl border border-[#E5EAF1] bg-[#F4F7FB]">
               <img
                 src={previewUrl}
                 alt="Selected upload preview"
@@ -135,46 +149,47 @@ export function CreatePostCard() {
               <button
                 type="button"
                 onClick={clearSelectedFile}
-                aria-label="Remove image"
-                className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/85"
+                aria-label="Remove photo"
+                className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#17283F]/75 text-white transition-colors hover:bg-[#17283F]"
               >
                 <X className="h-4 w-4" />
               </button>
-              <div className="flex items-center justify-between border-t border-black/[0.06] bg-white/95 px-3 py-2 text-xs text-[#5E5E5E]">
-                <span className="truncate font-medium text-[#191919]">{selectedFile.name}</span>
+              <div className="flex items-center justify-between border-t border-[#E5EAF1] bg-white px-3.5 py-2 text-xs text-[#6B788B]">
+                <span className="truncate font-medium text-[#17283F]">{selectedFile.name}</span>
                 <span>{(selectedFile.size / 1024).toFixed(0)} KB</span>
               </div>
             </div>
           )}
 
           {errors.file && (
-            <p className="text-xs font-medium text-[#CC1016]">{errors.file.message}</p>
+            <p className="text-xs font-medium text-[#B8443D]">{errors.file.message}</p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-black/[0.06]">
-            <div className="flex items-center gap-2">
-              <Button
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E5EAF1]">
+            <div className="flex items-center gap-3">
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-[#0A66C2] hover:bg-[#EBF4FF] hover:text-[#004182]"
+                className="inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[#6B788B] transition-colors hover:bg-[#EBF2FF] hover:text-[#1766DF]"
               >
-                <ImagePlus className="h-4 w-4" />
-                {selectedFile ? 'Change Image' : 'Attach Image'}
-              </Button>
-              <Badge variant="secondary" className="hidden sm:inline-flex text-[11px]">
-                Required by Posts API
-              </Badge>
+                <ImageIcon className="h-[18px] w-[18px] text-[#1766DF]" />
+                {selectedFile ? 'Change photo' : 'Photo'}
+              </button>
+              <span className="hidden sm:inline text-[11px] text-[#6B788B]">
+                Photo required (PNG, JPG up to 10 MB)
+              </span>
             </div>
 
             <div className="flex items-center gap-3 ml-auto">
-              <span className="text-xs text-[#5E5E5E] tabular-nums">
-                {contentValue.length}/3000
-              </span>
+              {(isExpanded || contentValue.length > 0) && (
+                <span className="text-xs text-[#6B788B] tabular-nums">
+                  {contentValue.length}/3000
+                </span>
+              )}
               <Button
                 type="submit"
-                size="pill-sm"
+                size="sm"
+                className="px-4"
                 disabled={createPostMutation.isPending}
               >
                 {createPostMutation.isPending ? (
@@ -196,4 +211,3 @@ export function CreatePostCard() {
     </Card>
   );
 }
-

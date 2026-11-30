@@ -42,24 +42,28 @@ export default {
           foreground: 'hsl(var(--card-foreground))',
         },
         brand: {
-          50: '#EBF4FF',
-          100: '#D6E8FF',
-          500: '#0A66C2',
-          600: '#004182',
-          700: '#003266',
+          50: '#EBF2FF',
+          100: '#DCE8FC',
+          200: '#C6D9FA',
+          500: '#1766DF',
+          600: '#1254B8',
+          900: '#102B50',
+        },
+        ink: {
+          DEFAULT: '#17283F',
+          muted: '#6B788B',
         },
       },
       borderRadius: {
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        md: 'calc(var(--radius) - 4px)',
+        sm: 'calc(var(--radius) - 6px)',
       },
       boxShadow: {
-        card: '0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)',
-        'card-hover': '0 0 0 1px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.07)',
+        card: '0 1px 2px rgba(23, 40, 63, 0.04)',
+        'card-hover': '0 4px 16px rgba(23, 40, 63, 0.07)',
       },
     },
   },
   plugins: [require('tailwindcss-animate')],
 };
-

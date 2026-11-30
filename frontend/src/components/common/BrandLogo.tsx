@@ -11,25 +11,31 @@ export function BrandLogo({
   size = 'md',
   className,
 }: BrandLogoProps) {
-  const iconSize = size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-10 w-10' : 'h-8 w-8';
-  const textSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl' : 'text-lg';
+  const iconSize =
+    size === 'sm'
+      ? 'h-8 w-8 rounded-[9px] text-lg'
+      : size === 'lg'
+        ? 'h-11 w-11 rounded-[12px] text-[26px]'
+        : 'h-10 w-10 rounded-[11px] text-2xl';
+
+  const textSize =
+    size === 'sm' ? 'text-[19px]' : size === 'lg' ? 'text-[26px]' : 'text-[23px]';
 
   return (
-    <div className={cn('inline-flex items-center gap-2 select-none', className)}>
+    <div className={cn('inline-flex items-center gap-2.5 select-none', className)}>
       <div
         className={cn(
-          'flex items-center justify-center rounded-lg bg-[#0A66C2] text-white font-bold shadow-sm',
+          'flex items-center justify-center bg-[#1766DF] text-white font-bold leading-none',
           iconSize
         )}
       >
-        <span className="tracking-tighter leading-none">in</span>
+        <span className="tracking-tighter">in</span>
       </div>
       {showWordmark && (
-        <span className={cn('font-bold tracking-tight text-[#191919]', textSize)}>
-          Link<span className="text-[#0A66C2]">Sphere</span>
+        <span className={cn('font-bold tracking-tight text-[#17283F]', textSize)}>
+          LinkSphere
         </span>
       )}
     </div>
   );
 }
-

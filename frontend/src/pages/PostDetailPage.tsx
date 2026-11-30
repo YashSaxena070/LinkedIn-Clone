@@ -49,7 +49,7 @@ export function PostDetailPage() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Post Metadata (Posts Service)</CardTitle>
+              <CardTitle className="text-sm">Post Details</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
               <div className="rounded-lg bg-[#F8FAFC] p-3">
@@ -62,19 +62,19 @@ export function PostDetailPage() {
               <div className="rounded-lg bg-[#F8FAFC] p-3">
                 <p className="text-[#5E5E5E] flex items-center gap-1">
                   <User className="h-3.5 w-3.5" />
-                  Author User ID
+                  Author
                 </p>
                 <Link
                   to={`/profile/${postQuery.data.userId}`}
                   className="mt-1 inline-block font-semibold text-[#0A66C2] hover:underline"
                 >
-                  User #{postQuery.data.userId}
+                  Member #{postQuery.data.userId}
                 </Link>
               </div>
               <div className="rounded-lg bg-[#F8FAFC] p-3">
                 <p className="text-[#5E5E5E] flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" />
-                  Created At
+                  Published
                 </p>
                 <p className="mt-1 font-semibold text-[#191919]">
                   {formatFullDateTime(postQuery.data.createdAt)}

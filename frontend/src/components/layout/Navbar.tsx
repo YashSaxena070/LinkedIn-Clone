@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   Compass,
@@ -25,9 +25,8 @@ import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/network', label: 'My Network', icon: Users },
+  { to: '/network', label: 'My network', icon: Users },
   { to: '/explore', label: 'Explore', icon: Compass },
-  { to: '/profile', label: 'Profile', icon: User },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -35,8 +34,11 @@ export function Navbar() {
   const { user, logout } = useAuth();
   const [searchValue, setSearchValue] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const displayName = user?.name || (user ? `User #${user.id}` : 'Member');
+  const displayName = user?.name || (user ? `Member #${user.id}` : 'Member');
+  const isMeSectionActive =
+    location.pathname.startsWith('/profile') || location.pathname.startsWith('/settings');
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -50,31 +52,31 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-14 border-b border-black/[0.08] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-full max-w-[1128px] items-center justify-between gap-3 px-3 sm:px-4 lg:px-6">
-          {/* Brand + Global Search */}
-          <div className="flex flex-1 items-center gap-3 min-w-0 max-w-md">
+      <header className="sticky top-0 z-40 h-20 border-b border-[#E5EAF1] bg-white">
+        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
+          {/* Left: Brand + Global Search */}
+          <div className="flex flex-1 items-center gap-6 lg:gap-10 min-w-0 max-w-xl">
             <Link to="/" className="shrink-0 focus:outline-none">
               <BrandLogo showWordmark={false} size="md" className="sm:hidden" />
-              <BrandLogo showWordmark size="sm" className="hidden sm:inline-flex" />
+              <BrandLogo showWordmark size="md" className="hidden sm:inline-flex" />
             </Link>
 
-            <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-[280px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5E5E5E]" />
+            <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-[302px]">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#6B788B]" />
               <input
                 type="search"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
-                placeholder="Search or enter User / Post ID..."
-                aria-label="Search or lookup ID"
-                className="h-9 w-full rounded-lg border border-transparent bg-[#EEF3F8] pl-9 pr-3 text-sm text-[#191919] placeholder:text-[#5E5E5E] transition-all focus:border-[#0A66C2]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/20"
+                placeholder="Search people, posts, and more"
+                aria-label="Search people and posts"
+                className="h-[42px] w-full rounded-[10px] border border-transparent bg-[#F4F7FB] pl-10 pr-3.5 text-[13px] text-[#17283F] placeholder:text-[#6B788B] transition-all focus:border-[#1766DF]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1766DF]/20"
               />
             </form>
           </div>
 
-          {/* Desktop Navigation + Profile Dropdown */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            <nav className="hidden md:flex items-center" aria-label="Main navigation">
+          {/* Right: Desktop Navigation + Me Dropdown */}
+          <div className="flex items-center gap-2 lg:gap-4">
+            <nav className="hidden md:flex items-center gap-2 lg:gap-6" aria-label="Main navigation">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -84,10 +86,10 @@ export function Navbar() {
                     end={item.end}
                     className={({ isActive }) =>
                       cn(
-                        'relative flex h-14 min-w-[74px] flex-col items-center justify-center gap-0.5 px-2.5 text-[11px] font-medium transition-colors',
+                        'relative flex h-20 min-w-[74px] flex-col items-center justify-center gap-1 px-2.5 text-xs font-medium transition-colors',
                         isActive
-                          ? 'text-[#191919]'
-                          : 'text-[#5E5E5E] hover:text-[#191919]'
+                          ? 'text-[#1766DF] font-semibold'
+                          : 'text-[#6B788B] hover:text-[#17283F]'
                       )
                     }
                   >
@@ -95,14 +97,14 @@ export function Navbar() {
                       <>
                         <Icon
                           className={cn(
-                            'h-[19px] w-[19px] transition-transform',
-                            isActive && 'text-[#0A66C2]'
+                            'h-[21px] w-[21px]',
+                            isActive ? 'text-[#1766DF]' : 'text-[#6B788B]'
                           )}
-                          strokeWidth={isActive ? 2.2 : 1.8}
+                          strokeWidth={1.8}
                         />
                         <span>{item.label}</span>
                         {isActive && (
-                          <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t-full bg-[#0A66C2]" />
+                          <span className="absolute bottom-0 left-1 right-1 h-1 rounded-t-[2px] bg-[#1766DF]" />
                         )}
                       </>
                     )}
@@ -111,58 +113,59 @@ export function Navbar() {
               })}
             </nav>
 
-            <div className="hidden md:block h-8 w-px bg-black/[0.08] mx-1" />
+            <div className="hidden md:block h-8 w-px bg-[#E5EAF1] mx-1" />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-left transition-colors hover:bg-black/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]"
+                  className={cn(
+                    'relative flex h-20 items-center gap-2.5 px-2 text-left transition-colors focus:outline-none',
+                    isMeSectionActive ? 'text-[#1766DF]' : 'text-[#17283F]'
+                  )}
                 >
-                  <UserAvatar name={user?.name} userId={user?.id} size="xs" />
-                  <div className="hidden lg:block text-left leading-tight">
-                    <p className="max-w-[115px] truncate text-xs font-semibold text-[#191919]">
-                      {displayName}
-                    </p>
-                    <p className="text-[11px] text-[#5E5E5E]">Me</p>
-                  </div>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#5E5E5E]" />
+                  <UserAvatar name={user?.name} userId={user?.id} size="sm" className="h-10 w-10" />
+                  <span className="hidden sm:inline text-[13px] font-semibold">Me</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#6B788B]" />
+                  {isMeSectionActive && (
+                    <span className="absolute bottom-0 left-1 right-1 h-1 rounded-t-[2px] bg-[#1766DF]" />
+                  )}
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuContent align="end" className="w-60 rounded-2xl border-[#E5EAF1] p-2">
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex items-center gap-2.5 py-1">
                     <UserAvatar name={user?.name} userId={user?.id} size="sm" />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#191919]">
+                      <p className="truncate text-sm font-semibold text-[#17283F]">
                         {displayName}
                       </p>
-                      <p className="truncate text-xs text-[#5E5E5E]">
-                        {user?.email || `ID #${user?.id}`}
+                      <p className="truncate text-xs text-[#6B788B]">
+                        {user?.email || `Member #${user?.id}`}
                       </p>
                     </div>
                   </div>
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="bg-[#E5EAF1]" />
                 <DropdownMenuItem onClick={() => navigate('/profile')}>
-                  <User className="h-4 w-4 text-[#5E5E5E]" />
-                  View Profile
+                  <User className="h-4 w-4 text-[#6B788B]" />
+                  View profile
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/network')}>
-                  <Users className="h-4 w-4 text-[#5E5E5E]" />
-                  Manage Network
+                  <Users className="h-4 w-4 text-[#6B788B]" />
+                  My network
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
-                  <Settings className="h-4 w-4 text-[#5E5E5E]" />
-                  Account &amp; Security
+                  <Settings className="h-4 w-4 text-[#6B788B]" />
+                  Settings &amp; privacy
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="bg-[#E5EAF1]" />
                 <DropdownMenuItem
                   onClick={logout}
-                  className="text-[#CC1016] focus:bg-red-50 focus:text-[#CC1016]"
+                  className="text-[#B8443D] focus:bg-[#FFF4F3] focus:text-[#B8443D]"
                 >
                   <LogOut className="h-4 w-4" />
-                  Sign Out
+                  Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -173,9 +176,15 @@ export function Navbar() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 flex h-14 items-center justify-around border-t border-black/[0.08] bg-white/95 backdrop-blur-sm md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-[#E5EAF1] bg-white/95 backdrop-blur-sm md:hidden"
       >
-        {NAV_ITEMS.map((item) => {
+        {[
+          { to: '/', label: 'Home', icon: Home, end: true },
+          { to: '/network', label: 'Network', icon: Users },
+          { to: '/explore', label: 'Explore', icon: Compass },
+          { to: '/profile', label: 'Profile', icon: User },
+          { to: '/settings', label: 'Settings', icon: Settings },
+        ].map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -185,13 +194,13 @@ export function Navbar() {
               className={({ isActive }) =>
                 cn(
                   'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition-colors',
-                  isActive ? 'text-[#0A66C2]' : 'text-[#5E5E5E]'
+                  isActive ? 'text-[#1766DF] font-semibold' : 'text-[#6B788B]'
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.8} />
+                  <Icon className="h-5 w-5" strokeWidth={isActive ? 2.1 : 1.7} />
                   <span>{item.label}</span>
                 </>
               )}
@@ -202,4 +211,3 @@ export function Navbar() {
     </>
   );
 }
-

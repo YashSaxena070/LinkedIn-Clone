@@ -71,11 +71,11 @@ export function getInitials(name?: string | null, fallbackId?: number): string {
 }
 
 const AVATAR_TONES = [
-  'bg-[#0A66C2] text-white',
-  'bg-[#1E40AF] text-white',
+  'bg-[#1766DF] text-white',
+  'bg-[#102B50] text-white',
   'bg-[#0F766E] text-white',
   'bg-[#334155] text-white',
-  'bg-[#0369A1] text-white',
+  'bg-[#296ED2] text-white',
   'bg-[#4338CA] text-white',
 ];
 

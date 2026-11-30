@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
       - name: uploader-service
-        image: anuj55149/linkedin-app-uploader-service
+        image: sparshsaxena010/linkedin-app-uploader-service
         resources:
           limits:
             memory: "400Mi"
@@ -24,6 +24,9 @@ spec:
         env:
           - name: SPRING_PROFILES_ACTIVE
             value: k8s
+        envFrom:
+          - secretRef:
+              name: uploader-secrets
         ports:
         - containerPort: 9050
 

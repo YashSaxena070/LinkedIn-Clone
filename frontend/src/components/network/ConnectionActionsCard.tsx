@@ -19,11 +19,11 @@ import { formatRelativeTime } from '@/utils/formatters';
 function buildUserIdSchema(myUserId?: number) {
   return z.object({
     targetUserId: z.coerce
-      .number({ invalid_type_error: 'Enter a valid numeric User ID' })
-      .int('User ID must be a whole number')
-      .positive('User ID must be greater than 0')
+      .number({ invalid_type_error: 'Enter a valid numeric Member ID' })
+      .int('Member ID must be a whole number')
+      .positive('Member ID must be greater than 0')
       .refine((id) => !myUserId || id !== myUserId, {
-        message: 'Target User ID cannot be your own ID.',
+        message: 'Target Member ID cannot be your own ID.',
       }),
   });
 }
@@ -48,12 +48,12 @@ export function ConnectionActionsCard() {
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <CardTitle>Connection Actions by User ID</CardTitle>
+            <CardTitle>Invitations &amp; Requests</CardTitle>
             <CardDescription className="mt-1">
-              Directly invoke Connections Service endpoints (`request`, `accept`, `reject`).
+              Send a connection request or respond to one using a Member ID.
             </CardDescription>
           </div>
-          <Badge variant="outline">Your ID #{authUser?.id}</Badge>
+          <Badge variant="default">Your ID #{authUser?.id}</Badge>
         </div>
       </CardHeader>
       <CardContent>
@@ -61,7 +61,7 @@ export function ConnectionActionsCard() {
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="send">Send Request</TabsTrigger>
             <TabsTrigger value="accept">Accept</TabsTrigger>
-            <TabsTrigger value="reject">Reject</TabsTrigger>
+            <TabsTrigger value="reject">Ignore</TabsTrigger>
           </TabsList>
 
           <TabsContent value="send">
@@ -72,35 +72,36 @@ export function ConnectionActionsCard() {
                   { onSuccess: () => sendForm.reset() }
                 )
               )}
-              className="space-y-3 pt-1"
+              className="space-y-2.5 pt-1"
             >
-              <div>
-                <Label htmlFor="send-user-id">Recipient User ID</Label>
-                <div className="mt-1.5 flex gap-2">
-                  <Input
-                    id="send-user-id"
-                    type="number"
-                    min={1}
-                    placeholder="e.g. 2"
-                    {...sendForm.register('targetUserId')}
-                  />
-                  <Button type="submit" disabled={sendMutation.isPending} className="shrink-0">
-                    {sendMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <UserPlus className="h-4 w-4" />
-                    )}
-                    Send
-                  </Button>
-                </div>
-                {sendForm.formState.errors.targetUserId && (
-                  <p className="mt-1 text-xs text-[#CC1016]">
-                    {sendForm.formState.errors.targetUserId.message}
-                  </p>
-                )}
+              <Label htmlFor="send-user-id" className="text-xs font-semibold text-[#17283F]">
+                Recipient Member ID
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="send-user-id"
+                  type="number"
+                  min={1}
+                  placeholder="e.g. 2"
+                  className="bg-[#F4F7FB]"
+                  {...sendForm.register('targetUserId')}
+                />
+                <Button type="submit" disabled={sendMutation.isPending} className="shrink-0">
+                  {sendMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <UserPlus className="h-4 w-4" />
+                  )}
+                  Send
+                </Button>
               </div>
-              <p className="text-xs text-[#5E5E5E]">
-                Calls <code className="rounded bg-[#EEF3F8] px-1 py-0.5">POST /connections/core/request/{'{userId}'}</code>.
+              {sendForm.formState.errors.targetUserId && (
+                <p className="text-xs text-[#B8443D]">
+                  {sendForm.formState.errors.targetUserId.message}
+                </p>
+              )}
+              <p className="text-xs text-[#6B788B]">
+                Send a connection invitation to another LinkSphere member.
               </p>
             </form>
           </TabsContent>
@@ -113,35 +114,36 @@ export function ConnectionActionsCard() {
                   { onSuccess: () => acceptForm.reset() }
                 )
               )}
-              className="space-y-3 pt-1"
+              className="space-y-2.5 pt-1"
             >
-              <div>
-                <Label htmlFor="accept-user-id">Sender User ID</Label>
-                <div className="mt-1.5 flex gap-2">
-                  <Input
-                    id="accept-user-id"
-                    type="number"
-                    min={1}
-                    placeholder="Sender's User ID"
-                    {...acceptForm.register('targetUserId')}
-                  />
-                  <Button type="submit" disabled={acceptMutation.isPending} className="shrink-0">
-                    {acceptMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <UserCheck className="h-4 w-4" />
-                    )}
-                    Accept
-                  </Button>
-                </div>
-                {acceptForm.formState.errors.targetUserId && (
-                  <p className="mt-1 text-xs text-[#CC1016]">
-                    {acceptForm.formState.errors.targetUserId.message}
-                  </p>
-                )}
+              <Label htmlFor="accept-user-id" className="text-xs font-semibold text-[#17283F]">
+                Sender Member ID
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="accept-user-id"
+                  type="number"
+                  min={1}
+                  placeholder="Sender's Member ID"
+                  className="bg-[#F4F7FB]"
+                  {...acceptForm.register('targetUserId')}
+                />
+                <Button type="submit" disabled={acceptMutation.isPending} className="shrink-0">
+                  {acceptMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <UserCheck className="h-4 w-4" />
+                  )}
+                  Accept
+                </Button>
               </div>
-              <p className="text-xs text-[#5E5E5E]">
-                Accepts an incoming request via <code className="rounded bg-[#EEF3F8] px-1 py-0.5">POST /connections/core/accept/{'{userId}'}</code>.
+              {acceptForm.formState.errors.targetUserId && (
+                <p className="text-xs text-[#B8443D]">
+                  {acceptForm.formState.errors.targetUserId.message}
+                </p>
+              )}
+              <p className="text-xs text-[#6B788B]">
+                Accept an incoming invitation using the sender&apos;s Member ID.
               </p>
             </form>
           </TabsContent>
@@ -154,66 +156,67 @@ export function ConnectionActionsCard() {
                   { onSuccess: () => rejectForm.reset() }
                 )
               )}
-              className="space-y-3 pt-1"
+              className="space-y-2.5 pt-1"
             >
-              <div>
-                <Label htmlFor="reject-user-id">Sender User ID</Label>
-                <div className="mt-1.5 flex gap-2">
-                  <Input
-                    id="reject-user-id"
-                    type="number"
-                    min={1}
-                    placeholder="Sender's User ID"
-                    {...rejectForm.register('targetUserId')}
-                  />
-                  <Button
-                    type="submit"
-                    variant="destructive"
-                    disabled={rejectMutation.isPending}
-                    className="shrink-0"
-                  >
-                    {rejectMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <UserX className="h-4 w-4" />
-                    )}
-                    Reject
-                  </Button>
-                </div>
-                {rejectForm.formState.errors.targetUserId && (
-                  <p className="mt-1 text-xs text-[#CC1016]">
-                    {rejectForm.formState.errors.targetUserId.message}
-                  </p>
-                )}
+              <Label htmlFor="reject-user-id" className="text-xs font-semibold text-[#17283F]">
+                Sender Member ID
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="reject-user-id"
+                  type="number"
+                  min={1}
+                  placeholder="Sender's Member ID"
+                  className="bg-[#F4F7FB]"
+                  {...rejectForm.register('targetUserId')}
+                />
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={rejectMutation.isPending}
+                  className="shrink-0"
+                >
+                  {rejectMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <UserX className="h-4 w-4" />
+                  )}
+                  Ignore
+                </Button>
               </div>
-              <p className="text-xs text-[#5E5E5E]">
-                Declines an incoming request via <code className="rounded bg-[#EEF3F8] px-1 py-0.5">POST /connections/core/reject/{'{userId}'}</code>.
+              {rejectForm.formState.errors.targetUserId && (
+                <p className="text-xs text-[#B8443D]">
+                  {rejectForm.formState.errors.targetUserId.message}
+                </p>
+              )}
+              <p className="text-xs text-[#6B788B]">
+                Decline an incoming invitation using the sender&apos;s Member ID.
               </p>
             </form>
           </TabsContent>
         </Tabs>
 
         {actionHistory.length > 0 && (
-          <div className="mt-4 pt-3 border-t border-black/[0.06]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#5E5E5E] mb-2">
-              Recent Activity
+          <div className="mt-4 pt-3.5 border-t border-[#E5EAF1]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B788B] mb-2">
+              Recent activity
             </p>
             <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
               {actionHistory.slice(0, 5).map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-xs"
+                  className="flex items-center justify-between rounded-lg bg-[#F4F7FB] px-3 py-2 text-xs"
                 >
-                  <span className="flex items-center gap-1.5 text-[#191919]">
-                    <Check className="h-3.5 w-3.5 text-[#0A66C2]" />
-                    <span className="capitalize font-medium">{item.action}</span>
+                  <span className="flex items-center gap-2 text-[#17283F]">
+                    <Check className="h-3.5 w-3.5 text-[#1766DF]" />
+                    <span className="capitalize font-semibold">{item.action}</span>
                     <span>
                       {item.targetName
                         ? `${item.targetName} (#${item.targetUserId})`
-                        : `User #${item.targetUserId}`}
+                        : `Member #${item.targetUserId}`}
                     </span>
                   </span>
-                  <span className="text-[#5E5E5E]">{formatRelativeTime(item.timestamp)}</span>
+                  <span className="text-[#6B788B]">{formatRelativeTime(item.timestamp)}</span>
                 </div>
               ))}
             </div>
@@ -223,4 +226,3 @@ export function ConnectionActionsCard() {
     </Card>
   );
 }
-

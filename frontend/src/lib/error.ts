@@ -41,16 +41,14 @@ export function parseApiError(error: unknown): ParsedApiError {
 
     if (statusCode === 502 || statusCode === 503 || statusCode === 504) {
       return {
-        message:
-          'API Gateway or downstream microservice is temporarily unavailable. Ensure backend services are running.',
+        message: 'Service is temporarily unavailable. Please try again in a moment.',
         statusCode,
       };
     }
 
     if (!error.response) {
       return {
-        message:
-          'Cannot reach API Gateway. Verify the gateway is running and VITE_API_BASE_URL is configured.',
+        message: 'Unable to reach the server. Please check your connection and try again.',
       };
     }
 
