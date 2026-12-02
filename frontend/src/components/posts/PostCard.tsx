@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useToggleLikePost } from '@/hooks/usePosts';
+import { useMemberProfile } from '@/hooks/useUsers';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
 import type { PostDto } from '@/types/post.types';
@@ -38,11 +39,13 @@ export function PostCard({ post }: PostCardProps) {
   const isOwnPost = authUser?.id === post.userId;
   const isLiked = likedPostIds.includes(post.id);
 
-  const authorName =
+  const knownName =
     (isOwnPost ? authUser?.name : undefined) ||
     namesById[String(post.userId)] ||
-    peopleByUserId[String(post.userId)]?.name ||
-    `Member #${post.userId}`;
+    peopleByUserId[String(post.userId)]?.name;
+
+  const memberProfileQuery = useMemberProfile(!knownName && post.userId > 0 ? post.userId : undefined);
+  const authorName = knownName || memberProfileQuery.data?.name || `Member #${post.userId}`;
 
   const handleToggleLike = () => {
     toggleLikeMutation.mutate({

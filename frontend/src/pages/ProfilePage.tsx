@@ -36,6 +36,7 @@ import {
   useSendConnectionRequest,
 } from '@/hooks/useConnections';
 import { useUserPosts } from '@/hooks/usePosts';
+import { useMemberProfile } from '@/hooks/useUsers';
 import { parseApiError } from '@/lib/error';
 import { useAppSelector } from '@/store/hooks';
 
@@ -56,6 +57,7 @@ export function ProfilePage() {
   const isOwnProfile = Boolean(targetUserId && user?.id === targetUserId);
 
   const myConnectionsQuery = useFirstDegreeConnections(user?.id);
+  const memberProfileQuery = useMemberProfile(targetUserId);
   const profileConnectionsQuery = useFirstDegreeConnections(targetUserId);
   const profilePostsQuery = useUserPosts(targetUserId);
 
@@ -105,9 +107,43 @@ export function ProfilePage() {
     );
   }
 
+  const memberNotFound =
+    !isOwnProfile &&
+    memberProfileQuery.isError &&
+    parseApiError(memberProfileQuery.error).statusCode === 404;
+
+  if (memberNotFound) {
+    return (
+      <div className="mx-auto max-w-xl py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title={`Member #${targetUserId} not found`}
+          description="No LinkSphere member exists with that ID."
+          action={
+            <>
+              <Button asChild variant="default" size="sm">
+                <Link to="/explore">
+                  <Compass className="h-4 w-4" />
+                  Search members
+                </Link>
+              </Button>
+              <Button asChild variant="soft" size="sm">
+                <Link to="/home">
+                  <Home className="h-4 w-4" />
+                  Back to Home
+                </Link>
+              </Button>
+            </>
+          }
+        />
+      </div>
+    );
+  }
+
   const cachedPerson = peopleByUserId[targetUserId];
   const profileName =
     (isOwnProfile ? user?.name : undefined) ||
+    memberProfileQuery.data?.name ||
     connectedPerson?.name ||
     cachedPerson?.name ||
     namesById[targetUserId] ||

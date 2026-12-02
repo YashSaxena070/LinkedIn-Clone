@@ -24,6 +24,7 @@ import {
   useFirstDegreeConnections,
   useSecondDegreeSuggestions,
 } from '@/hooks/useConnections';
+import { useSearchMembers } from '@/hooks/useUsers';
 import { parseApiError } from '@/lib/error';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
@@ -49,6 +50,7 @@ export function NetworkPage() {
   );
 
   const suggestionsQuery = useSecondDegreeSuggestions(user?.id, connections);
+  const directoryQuery = useSearchMembers('', Boolean(user?.id));
   const inspectedConnectionsQuery = useFirstDegreeConnections(inspectedUserId);
 
   const connectedIdSet = useMemo(
@@ -58,10 +60,24 @@ export function NetworkPage() {
 
   const visibleSuggestions = useMemo(() => {
     const dismissedSet = new Set(dismissedIds);
-    return suggestionsQuery.suggestions.filter(
-      (item) => !dismissedSet.has(item.person.userId)
-    );
-  }, [suggestionsQuery.suggestions, dismissedIds]);
+    const seen = new Set<number>(connectedIdSet);
+    if (user?.id) seen.add(user.id);
+
+    const list = suggestionsQuery.suggestions.filter((item) => {
+      if (dismissedSet.has(item.person.userId) || seen.has(item.person.userId)) return false;
+      seen.add(item.person.userId);
+      return true;
+    });
+
+    for (const member of directoryQuery.data ?? []) {
+      if (!dismissedSet.has(member.userId) && !seen.has(member.userId)) {
+        seen.add(member.userId);
+        list.push({ person: member, mutualConnections: [] });
+      }
+    }
+
+    return list;
+  }, [suggestionsQuery.suggestions, directoryQuery.data, dismissedIds, connectedIdSet, user?.id]);
 
   const displayedSuggestions = showAllSuggestions
     ? visibleSuggestions
@@ -289,7 +305,7 @@ export function NetworkPage() {
                 </div>
               </div>
 
-              {suggestionsQuery.isLoading ? (
+              {suggestionsQuery.isLoading && directoryQuery.isLoading ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {[1, 2, 3].map((idx) => (
                     <div

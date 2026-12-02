@@ -31,11 +31,13 @@ import {
   useSendConnectionRequest,
 } from '@/hooks/useConnections';
 import { useFeed } from '@/hooks/useFeed';
-import { usePostById, useUserPosts } from '@/hooks/usePosts';
+import { usePostById, useSearchPosts, useUserPosts } from '@/hooks/usePosts';
+import { useMemberProfile, useSearchMembers } from '@/hooks/useUsers';
 import { parseApiError } from '@/lib/error';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
 import type { Person } from '@/types/connection.types';
+import type { PostDto } from '@/types/post.types';
 import { formatRelativeTime } from '@/utils/formatters';
 
 type ExploreTab = 'all' | 'people' | 'posts' | 'member-id' | 'post-id';
@@ -83,12 +85,21 @@ export function ExplorePage() {
     setSearchInput(urlQuery);
   }, [urlQuery]);
 
+  const activeQuery = searchInput.trim();
+  const numericCandidate = Number(activeQuery);
+  const isNumericQuery =
+    activeQuery.length > 0 && Number.isInteger(numericCandidate) && numericCandidate > 0;
+
   const { posts, connections, isLoading: feedLoading, error: feedError, refetchAll } = useFeed(
     postSort,
     onlyMyPosts ? 'mine' : 'all'
   );
   const suggestionsQuery = useSecondDegreeSuggestions(user?.id, connections);
   const myConnectionsQuery = useFirstDegreeConnections(user?.id);
+  useSearchMembers('', Boolean(user?.id));
+  const globalMembersQuery = useSearchMembers(activeQuery, Boolean(user?.id));
+  const globalPostsQuery = useSearchPosts(activeQuery, Boolean(user?.id));
+  const lookupMemberProfileQuery = useMemberProfile(activeMemberLookupId);
   const lookupUserConnectionsQuery = useFirstDegreeConnections(activeMemberLookupId);
   const lookupUserPostsQuery = useUserPosts(activeMemberLookupId);
   const lookupPostQuery = usePostById(activePostLookupId);
@@ -112,6 +123,16 @@ export function ExplorePage() {
       }
     }
 
+    for (const member of globalMembersQuery.data ?? []) {
+      if (member.userId !== user?.id && !map.has(member.userId)) {
+        map.set(member.userId, {
+          person: member,
+          degree: 'other',
+          mutualCount: 0,
+        });
+      }
+    }
+
     for (const cached of Object.values(peopleByUserId)) {
       if (cached.userId !== user?.id && !map.has(cached.userId)) {
         map.set(cached.userId, {
@@ -123,12 +144,13 @@ export function ExplorePage() {
     }
 
     return Array.from(map.values());
-  }, [connections, suggestionsQuery.suggestions, peopleByUserId, user?.id]);
-
-  const activeQuery = searchInput.trim();
-  const numericCandidate = Number(activeQuery);
-  const isNumericQuery =
-    activeQuery.length > 0 && Number.isInteger(numericCandidate) && numericCandidate > 0;
+  }, [
+    connections,
+    suggestionsQuery.suggestions,
+    globalMembersQuery.data,
+    peopleByUserId,
+    user?.id,
+  ]);
 
   const filteredPeople = useMemo(() => {
     const q = activeQuery.toLowerCase();
@@ -161,18 +183,50 @@ export function ExplorePage() {
   };
 
   const filteredPosts = useMemo(() => {
+    const postMap = new Map<number, PostDto>();
+    for (const p of globalPostsQuery.data ?? []) {
+      postMap.set(p.id, p);
+    }
+    for (const p of posts) {
+      postMap.set(p.id, p);
+    }
+
+    let combined = Array.from(postMap.values());
+    if (onlyMyPosts && user?.id) {
+      combined = combined.filter((post) => post.userId === user.id);
+    }
+
     const q = activeQuery.toLowerCase();
-    if (!q) return posts;
-    return posts.filter((post) => {
-      const authorName = resolveAuthorName(post.userId).toLowerCase();
-      return (
-        post.content.toLowerCase().includes(q) ||
-        authorName.includes(q) ||
-        String(post.id).includes(q) ||
-        String(post.userId).includes(q)
-      );
+    if (q) {
+      combined = combined.filter((post) => {
+        const authorName = resolveAuthorName(post.userId).toLowerCase();
+        return (
+          post.content.toLowerCase().includes(q) ||
+          authorName.includes(q) ||
+          String(post.id).includes(q) ||
+          String(post.userId).includes(q)
+        );
+      });
+    }
+
+    combined.sort((a, b) => {
+      const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      return postSort === 'newest' ? diff : -diff;
     });
-  }, [posts, activeQuery, peopleByUserId, connections, namesById, user?.id, user?.name]);
+
+    return combined;
+  }, [
+    globalPostsQuery.data,
+    posts,
+    onlyMyPosts,
+    postSort,
+    activeQuery,
+    peopleByUserId,
+    connections,
+    namesById,
+    user?.id,
+    user?.name,
+  ]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -410,7 +464,7 @@ export function ExplorePage() {
                       onChange={(e) => setIncludeOtherKnown(e.target.checked)}
                       className="h-4 w-4 rounded border-[#CBD5E1] text-[#1766DF] accent-[#1766DF]"
                     />
-                    <span>Discovered members</span>
+                    <span>Community members</span>
                   </label>
                 </div>
 
@@ -480,13 +534,17 @@ export function ExplorePage() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <UserAvatar
-                          name={peopleByUserId[activeMemberLookupId]?.name}
+                          name={
+                            lookupMemberProfileQuery.data?.name ||
+                            peopleByUserId[activeMemberLookupId]?.name
+                          }
                           userId={activeMemberLookupId}
                           size="md"
                         />
                         <div>
                           <p className="text-[16px] font-bold text-[#17283F]">
-                            {peopleByUserId[activeMemberLookupId]?.name ||
+                            {lookupMemberProfileQuery.data?.name ||
+                              peopleByUserId[activeMemberLookupId]?.name ||
                               `Member #${activeMemberLookupId}`}
                           </p>
                           <p className="text-[12.5px] text-[#6B788B]">
@@ -598,7 +656,7 @@ export function ExplorePage() {
                   </span>
                 </div>
 
-                {suggestionsQuery.isLoading ? (
+                {suggestionsQuery.isLoading && globalMembersQuery.isLoading ? (
                   <div className="space-y-3 pt-2">
                     {[1, 2, 3].map((idx) => (
                       <div key={idx} className="h-20 animate-pulse rounded-xl bg-[#F4F7FB]" />
@@ -610,8 +668,8 @@ export function ExplorePage() {
                     title="No matching people"
                     description={
                       activeQuery
-                        ? `No known connections or suggestions matched "${activeQuery}". Try "Member by ID" above to look up someone directly.`
-                        : 'Connect with peers in My network to populate searchable community members.'
+                        ? `No LinkSphere members matched "${activeQuery}".`
+                        : 'No community members found yet.'
                     }
                     action={
                       <Button asChild variant="soft" size="sm">
@@ -719,7 +777,7 @@ export function ExplorePage() {
                   </span>
                 </div>
 
-                {feedLoading ? (
+                {feedLoading && globalPostsQuery.isLoading ? (
                   <div className="space-y-3">
                     {[1, 2].map((idx) => (
                       <div key={idx} className="h-24 animate-pulse rounded-xl bg-[#F4F7FB]" />

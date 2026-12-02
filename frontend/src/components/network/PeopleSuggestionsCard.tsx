@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Loader2, Plus } from 'lucide-react';
 import { UserAvatar } from '@/components/common/UserAvatar';
@@ -10,6 +10,7 @@ import {
   useSecondDegreeSuggestions,
   useSendConnectionRequest,
 } from '@/hooks/useConnections';
+import { useSearchMembers } from '@/hooks/useUsers';
 import type { Person } from '@/types/connection.types';
 
 interface PeopleSuggestionsCardProps {
@@ -33,9 +34,31 @@ export function PeopleSuggestionsCard({
     myUserId,
     firstDegreeConnections
   );
+  const directoryQuery = useSearchMembers('', Boolean(myUserId));
   const sendRequestMutation = useSendConnectionRequest();
   const [quickUserId, setQuickUserId] = useState('');
   const [requestedIds, setRequestedIds] = useState<number[]>([]);
+
+  const combinedSuggestions = useMemo(() => {
+    const connectedSet = new Set(firstDegreeConnections.map((c) => c.userId));
+    const seen = new Set<number>(connectedSet);
+    if (myUserId) seen.add(myUserId);
+
+    const items = suggestions.filter((item) => {
+      if (seen.has(item.person.userId)) return false;
+      seen.add(item.person.userId);
+      return true;
+    });
+
+    for (const member of directoryQuery.data ?? []) {
+      if (!seen.has(member.userId)) {
+        seen.add(member.userId);
+        items.push({ person: member, mutualConnections: [] });
+      }
+    }
+
+    return items;
+  }, [suggestions, directoryQuery.data, firstDegreeConnections, myUserId]);
 
   const handleQuickConnect = (e: FormEvent) => {
     e.preventDefault();
@@ -60,7 +83,7 @@ export function PeopleSuggestionsCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {isLoading ? (
+        {isLoading && directoryQuery.isLoading ? (
           <div className="space-y-3">
             {[1, 2].map((i) => (
               <div key={i} className="flex items-center gap-3">
@@ -72,9 +95,9 @@ export function PeopleSuggestionsCard({
               </div>
             ))}
           </div>
-        ) : suggestions.length > 0 ? (
+        ) : combinedSuggestions.length > 0 ? (
           <div className="space-y-4">
-            {suggestions.slice(0, limit).map(({ person, mutualConnections }) => {
+            {combinedSuggestions.slice(0, limit).map(({ person, mutualConnections }) => {
               const isSent = requestedIds.includes(person.userId);
               return (
                 <div key={person.userId} className="flex items-start gap-3">
@@ -89,7 +112,9 @@ export function PeopleSuggestionsCard({
                       {person.name}
                     </Link>
                     <p className="truncate text-[11px] text-[#6B788B]">
-                      {mutualConnections.length} mutual &middot; via {mutualConnections[0].name}
+                      {mutualConnections.length > 0
+                        ? `${mutualConnections.length} mutual · via ${mutualConnections[0].name}`
+                        : `Member #${person.userId}`}
                     </p>
                     <Button
                       type="button"

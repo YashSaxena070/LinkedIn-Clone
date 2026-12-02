@@ -7,4 +7,8 @@ import java.util.List;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findByUserId(Long userId);
+
+    List<Post> findTop30ByOrderByCreatedAtDesc();
+
+    List<Post> findTop30ByContentContainingIgnoreCaseOrderByCreatedAtDesc(String content);
 }

@@ -19,7 +19,10 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -76,5 +79,35 @@ public class PostService {
                 .stream()
                 .map((element) -> modelMapper.map(element, PostDto.class))
                 .collect(Collectors.toList());
+    }
+
+    public List<PostDto> searchPosts(String query) {
+        String trimmed = query == null ? "" : query.trim();
+        log.info("Searching posts with query: {}", trimmed);
+
+        if (trimmed.isEmpty()) {
+            return postRepository.findTop30ByOrderByCreatedAtDesc()
+                    .stream()
+                    .map((element) -> modelMapper.map(element, PostDto.class))
+                    .collect(Collectors.toList());
+        }
+
+        Map<Long, PostDto> results = new LinkedHashMap<>();
+
+        try {
+            long parsedId = Long.parseLong(trimmed);
+            if (parsedId > 0) {
+                postRepository.findById(parsedId)
+                        .ifPresent(post -> results.put(post.getId(), modelMapper.map(post, PostDto.class)));
+            }
+        } catch (NumberFormatException ignored) {
+            // Non-numeric queries match by post content below.
+        }
+
+        for (Post post : postRepository.findTop30ByContentContainingIgnoreCaseOrderByCreatedAtDesc(trimmed)) {
+            results.putIfAbsent(post.getId(), modelMapper.map(post, PostDto.class));
+        }
+
+        return new ArrayList<>(results.values());
     }
 }

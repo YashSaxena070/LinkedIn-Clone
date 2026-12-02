@@ -28,6 +28,12 @@ public class PostController {
         return new ResponseEntity<>(postDto, HttpStatus.CREATED);
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<PostDto>> searchPosts(
+            @RequestParam(value = "q", required = false, defaultValue = "") String query) {
+        return ResponseEntity.ok(postService.searchPosts(query));
+    }
+
     @GetMapping("/{postId}")
     public ResponseEntity<PostDto> getPost(@PathVariable Long postId) {
         Long userId = AuthContextHolder.getCurrentUserId();

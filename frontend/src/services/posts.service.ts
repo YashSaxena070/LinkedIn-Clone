@@ -38,6 +38,16 @@ export const postsService = {
   },
 
   /**
+   * GET /api/v1/posts/core/search?q=
+   */
+  async searchPosts(query: string): Promise<PostDto[]> {
+    const { data } = await apiClient.get<PostDto[]>('/posts/core/search', {
+      params: { q: query.trim() },
+    });
+    return Array.isArray(data) ? data : [];
+  },
+
+  /**
    * POST /api/v1/posts/likes/{postId} -> 204 No Content
    */
   async likePost(postId: number): Promise<void> {

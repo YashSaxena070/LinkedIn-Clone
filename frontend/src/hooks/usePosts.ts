@@ -28,6 +28,16 @@ export function usePostById(postId: number | undefined) {
   });
 }
 
+export function useSearchPosts(query: string, enabled = true) {
+  const normalized = query.trim();
+  return useQuery({
+    queryKey: ['posts', 'search', normalized],
+    queryFn: () => postsService.searchPosts(normalized),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
 export function useCreatePost() {
   return useMutation({
     mutationFn: (payload: CreatePostPayload) => postsService.createPost(payload),
